@@ -7,9 +7,7 @@
 
 ## Design decision
 
-(Write 2-3 sentences here in your own words. Example topic: I denormalised
-category into `dim_product` instead of keeping a separate `dim_category`,
-because analysts always slice products by category and it saves a join.)
+I created `fact_payments` as its own fact table instead of adding payment columns to `fact_order_items`. An order can have several payment attempts and several line items, so joining them in one table would repeat payment amounts and inflate revenue totals. Keeping payments at their own grain (one row per payment attempt) makes the payment success rate by method query accurate.
 
 ## Warehouse ERD
 
