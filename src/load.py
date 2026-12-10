@@ -23,3 +23,24 @@ def upsert(conn, table, pk, rows):
     )
     conn.execute(sql, rows)
     return len(rows)
+def get_watermark(conn, table):
+    """Last updated_at successfully loaded for this table (None on first run)."""
+    return conn.execute(
+        text("select last_updated_at from staging.etl_watermark where table_name = :t"),
+        {"t": table},
+    ).scalar()
+
+
+def set_watermark(conn, table, last_updated_at):
+    """Save the new watermark. If no new rows arrived, keep the old one."""
+    conn.execute(
+        text(
+            "insert into staging.etl_watermark (table_name, last_updated_at, last_run_at) "
+            "values (:t, :ts, now()) "
+            "on conflict (table_name) do update set "
+            "last_updated_at = coalesce(excluded.last_updated_at, "
+            "staging.etl_watermark.last_updated_at), "
+            "last_run_at = now()"
+        ),
+        {"t": table, "ts": last_updated_at},
+    )

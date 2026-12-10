@@ -24,7 +24,7 @@ def stream_batches(src_conn, table, columns, batch_size=5000, since=None):
     query = f"select {', '.join(columns)} from shop.{table}"
     params = {}
     if since is not None:
-        query += " where updated_at > :since"
+        query += " where updated_at >= :since"
         params["since"] = since
 
     stmt = text(query).execution_options(stream_results=True)
