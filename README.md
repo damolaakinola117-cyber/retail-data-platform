@@ -87,25 +87,62 @@ psql -U postgres -d retail_dw -f sql/analysis_queries.sql
 | order_items | 3,651 |
 | payments | 1,583 |
 
-**Re-run:** a second run leaves every count unchanged. [[paste the two compare_counts outputs]]
+**Re-run:** a second run leaves every count unchanged. compare_counts
+table             source   staging
+categories             8         8
+products              48        48
+customers            310       310
+addresses            465       465
+orders              1500      1500
+order_items         3651      3651
+payments            1583      1583
 
-**Incremental:** [[paste the second-run log lines showing small row counts and since=...]]
+2026-12-14 14:25:39 | INFO    | === Pipeline run started: categories, products, customers, addresses, orders, order_items, payments ===
+2026-12-14 14:25:43 | INFO    | categories   mode=full read=8 loaded=8 (4.4s)
+2026-12-14 14:25:45 | INFO    | products     mode=full read=48 loaded=48 (1.2s)
+2026-12-14 14:25:46 | INFO    | customers    mode=incremental since=2026-11-23 11:00:00+01:00 read=1 loaded=1 (1.0s)
+2026-12-14 14:25:47 | INFO    | addresses    mode=incremental since=2026-11-23 11:00:00+01:00 read=1 loaded=1 (1.0s)
+2026-12-14 14:25:48 | INFO    | orders       mode=incremental since=2026-11-23 05:26:23.138557+01:00 read=10 loaded=10 (1.3s)
+2026-12-14 14:25:49 | INFO    | order_items  mode=incremental since=2026-12-13 05:26:23.138557+01:00 read=15 loaded=15 (1.2s)
+2026-12-14 14:25:51 | INFO    | payments     mode=incremental since=2026-11-23 05:27:23.138557+01:00 read=10 loaded=10 (1.6s)
+2026-12-14 14:25:51 | INFO    | === Run finished in 11.7s: 7 table(s) loaded ===
+(.venv) PS C:\Users\HP\Documents\retail-data-platform> python -m tests.compare_counts
+table             source   staging
+categories             8         8
+products              48        48
+customers            310       310
+addresses            465       465
+orders              1500      1500
+order_items         3651      3651
+payments            1583      1583
 
-**Failure and recovery.** I pointed the warehouse at a wrong port to simulate a dropped connection:
+**Incremental:** 2026-12-14 14:25:46 | INFO    | customers    mode=incremental since=2026-11-23 11:00:00+01:00 read=1 loaded=1 (1.0s)
+2026-12-14 14:25:47 | INFO    | addresses    mode=incremental since=2026-11-23 11:00:00+01:00 read=1 loaded=1 (1.0s)
+2026-12-14 14:25:48 | INFO    | orders       mode=incremental since=2026-11-23 05:26:23.138557+01:00 read=10 loaded=10 (1.3s)
+2026-12-14 14:25:49 | INFO    | order_items  mode=incremental since=2026-12-13 05:26:23.138557+01:00 read=15 loaded=15 (1.2s)
+2026-12-14 14:25:51 | INFO    | payments     mode=incremental since=2026-11-23 05:27:23.138557+01:00 read=10 loaded=10 (1.6s)
+2026-12-14 14:25:51 | INFO    | === Run finished in 11.7s: 7 table(s) loaded ===
+2026-12-14 14:39:31 | INFO    | orders       mode=incremental since=2026-11-23 05:26:23.138557+01:00 read=10 loaded=10 (5.0s)
+2026-12-14 14:39:31 | INFO    | === Run finished in 5.1s: 1 table(s) loaded ===
+
+**Failure and recovery.**  2026-12-14 15:08:14 | INFO    | === Run finished in 4.2s: 1 table(s) loaded ===
 
 ```
-[[paste the retry warnings, the "failed after 3 attempts" error and the FAILURES line]]
+port 5999 failed: Connection refused (0x0000274D/10061). Retrying in 5s
+2026-12-14 15:03:39 | ERROR   | incremental_load failed after 3 attempts: (psycopg2.OperationalError) connection to server at "localhost" (::1), port 5999 failed: Connection refused (0x0000274D/10061)
+2026-12-14 15:03:39 | ERROR   | orders       FAILED: (psycopg2.OperationalError) connection to server at "localhost" (::1), port 5999 failed: Connection refused (0x0000274D/10061)
+2026-12-14 15:03:39 | ERROR   | === Run finished in 22.4s with FAILURES: orders ===
 ```
 
 After restoring the port, the same command succeeded:
 
 ```
-[[paste the success log line]]
+2026-12-14 15:08:14 | INFO    | === Run finished in 4.2s: 1 table(s) loaded ===
 ```
 
 ## Data quality
 
-[[N]] problems found and handled in dbt (duplicate customers, inconsistent order status, invalid quantities, orphan-like empty orders, future-dated orders and others). See [docs/data_quality.md](docs/data_quality.md).
+13 problems found and handled in dbt (duplicate customers, inconsistent order status, invalid quantities, orphan-like empty orders, future-dated orders and others). See [docs/data_quality.md](docs/data_quality.md).
 
 ## dbt
 

@@ -33,4 +33,6 @@ Rows 6-8 overlap. The same 15 orders have no items, no payment and a non-positiv
 - Every customer has exactly one default address (310 of 310), so `dim_customer` takes location from the default address
 - `country` has one value; payment methods and statuses are consistent
 - No future signups, and no orders placed before the customer signed up
-- 99 orders have two payment attempts; they stay as separate rows, which matches the one-row-per-attempt grain of `fact_payments`
+- 99 orders have two payment attempts; they stay as separate rows,
+ which matches the one-row-per-attempt grain of `fact_payments`
+ 
